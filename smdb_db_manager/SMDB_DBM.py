@@ -23,11 +23,6 @@ class DBManager(ABC):
     __keep_backup__: bool = False
     __database_version__: Version
 
-    @property
-    def db(self) -> Connection:
-        if self.__db__ is None: raise AttributeError("DBManager failed to initialize the connection!")
-        return self.__db__
-
     # <editor-fold desc="Wrappers">
     @staticmethod
     def async_timed(func):
@@ -147,6 +142,11 @@ class DBManager(ABC):
     # </editor-fold>
 
     # <editor-fold desc="Properties">
+    @property
+    def db(self) -> Connection:
+        if self.__db__ is None: raise AttributeError("DBManager failed to initialize the connection!")
+        return self.__db__
+
     @property
     def db_path(self) -> str:
         return path.join(self.data_path, self.db_name)
