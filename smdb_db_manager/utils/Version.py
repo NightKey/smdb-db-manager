@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Tuple
+from typing import Tuple, Any
 
 
 @dataclass
@@ -8,7 +8,7 @@ class Version:
     minor: int
     patch: int
 
-    def __eq__(self, other) -> bool:
+    def __eq__(self, other: Any) -> bool:
         if not isinstance(other, Version): return False
         return self.major == other.major and self.minor == other.minor and self.patch == other.patch
 

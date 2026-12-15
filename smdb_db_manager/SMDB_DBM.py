@@ -15,13 +15,18 @@ from smdb_db_manager.utils import Timer, DBStatus, ClosedException, Version, Def
 
 class DBManager(ABC):
     lock: Lock = Lock()
-    db: Connection | None = None
+    __db__: Connection | None = None
     status: DBStatus
     logger: Logger
     data_path: str
     db_name: str
     __keep_backup__: bool = False
     __database_version__: Version
+
+    @property
+    def db(self) -> Connection:
+        if self.__db__ is None: raise AttributeError("DBManager failed to initialize the connection!")
+        return self.__db__
 
     # <editor-fold desc="Wrappers">
     @staticmethod
@@ -89,7 +94,7 @@ class DBManager(ABC):
                 cls.lock.release()
                 return fail_value
             cls.logger.debug(f"Running {func.__name__} with keyword arguments: {kwargs}")
-            cls.db = await aiosqlite.connect(cls.db_path).__aenter__()
+            cls.__db__ = await aiosqlite.connect(cls.db_path).__aenter__()
             await cls.db.execute("PRAGMA foreign_keys = ON")
             try:
                 return await func(cls, *args, **kwargs)
@@ -105,7 +110,7 @@ class DBManager(ABC):
             finally:
                 cls.logger.debug(f"Closing db connection for {func.__name__}")
                 await cls.db.close()
-                cls.db = None
+                cls.__db__ = None
                 cls.lock.release()
                 cls.logger.trace(f"Lock released by {func.__name__}")
 
@@ -291,7 +296,7 @@ class DBManager(ABC):
         version = await self.db.execute_fetchall(
             f"""SELECT major, minor, patch FROM {DefaultTableNames.Version.value}"""
         )
-        return Version.from_db(version[0])
+        return Version.from_db(list(version)[0])
 
     @async_timed
     async def close(self) -> None:
