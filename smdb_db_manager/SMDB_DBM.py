@@ -2,8 +2,8 @@ import asyncio
 from abc import abstractmethod, ABC
 from asyncio import Lock
 from functools import wraps
-from typing import Any, List, Tuple
-from os import path, mkdir, rename, remove
+from typing import Any, List
+from os import path, mkdir, rename, remove, readlink
 from shutil import copyfile
 from sqlite3 import Row
 
@@ -335,6 +335,8 @@ class DBManager(ABC):
         :return: None
         """
         real_path = path.abspath(path_to_check)
+        if path.islink(real_path):
+            real_path = path.abspath(readlink(real_path))
         if not path.exists(real_path):
             raise FileNotFoundError(f"Path {path_to_check} does not exist")
         if path.commonpath([self.db_path, real_path]) != self.data_path:
